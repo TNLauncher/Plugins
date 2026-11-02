@@ -1,7 +1,7 @@
 // node --test repair/main.test.js
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { analyze, diagnose, satisfies } from "./doctor.js";
+import { analyze, autoFix, diagnose, satisfies } from "./doctor.js";
 
 test("fabric predicates", () => {
   const cases = [
@@ -80,6 +80,18 @@ test("mixins, java, memory, driver; a clean session is not a crash", () => {
   ]);
   const clean = "[main/INFO]: Loading\n[main/WARN]: Mixin apply for mod foo failed foo.mixins.json\n[main/INFO]: Stopping!\n";
   assert.deepEqual(analyze(clean, ""), { crashed: false, cause: null, findings: [] });
+});
+
+test("launch failures from damaged files offer a file repair", () => {
+  const jimage = "TNLauncher: launch failed\nCould not install neoforge-21.1.250:\nError occurred during initialization of VM\n" +
+    "Unable to load jimage library: C:\\Users\\x\\runtime\\java-runtime-delta\\bin\\jimage.dll\n";
+  const a = analyze(jimage, "");
+  assert.equal(a.crashed, true);
+  assert.deepEqual(a.findings, [{ kind: "files" }]);
+  const d = diagnose({ instance: { version: "1.21.1", loader: "neoforge", loaderVersion: "21.1.250" }, mods: [], missing: [], log: jimage, reports: "", launch: { ramMb: 4096, customJava: false } });
+  assert.equal(d.issues[0].kind, "files");
+  assert.deepEqual(autoFix(d.issues[0])?.action, { kind: "repairFiles" });
+  assert.deepEqual(analyze("TNLauncher: launch failed\nerror sending request for url\n", "").findings, []);
 });
 
 const jar = (file, id, version, depends = [], breaks = []) => ({

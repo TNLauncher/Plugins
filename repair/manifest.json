@@ -1,7 +1,7 @@
 {
   "id": "repair",
   "name": "Repair",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": 1,
   "description": "Finds why an instance crashes or will not start, offers fixes, and repairs damaged game and pack files.",
   "contributes": {

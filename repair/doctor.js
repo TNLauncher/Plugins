@@ -14,16 +14,17 @@
  *   | { kind: "restorePackFiles" }
  *   | { kind: "updateLoader" }
  *   | { kind: "setRam"; mb: number }
- *   | { kind: "autoJava" }} Action
+ *   | { kind: "autoJava" }
+ *   | { kind: "repairFiles" }} Action
  * @typedef {{ label: string; action: Action }} Fix
- * @typedef {"missing" | "version" | "game" | "loader" | "conflict" | "duplicate" | "foreign" | "broken" | "packFiles" | "culprit" | "java" | "memory" | "driver" | "crash"} IssueKind
+ * @typedef {"missing" | "version" | "game" | "loader" | "conflict" | "duplicate" | "foreign" | "broken" | "packFiles" | "culprit" | "java" | "memory" | "driver" | "files" | "crash"} IssueKind
  * @typedef {{ key: string; kind: IssueKind; severity: "error" | "warning"; title: string; detail: string; fixes: Fix[]; crash: boolean }} Issue
  * @typedef {{ kind: "requires"; by: string; dep: string; wanted: string; present: string | null }
  *   | { kind: "breaks"; by: string; other: string }
  *   | { kind: "culprit"; id: string }
  *   | { kind: "mixin"; config: string }
  *   | { kind: "java"; needs: number }
- *   | { kind: "outOfMemory" } | { kind: "heapReserve" } | { kind: "driver" }} Finding
+ *   | { kind: "outOfMemory" } | { kind: "heapReserve" } | { kind: "driver" } | { kind: "files" }} Finding
  */
 
 /** Ids every loader resolves on its own: never a mod to install or blame. */
@@ -136,6 +137,13 @@ const CRASH_MARKERS = [
   "UnsupportedClassVersionError",
   "Could not reserve enough space",
   "A fatal error has been detected by the Java Runtime",
+  // The launcher writes this when it fails before the game starts.
+  "TNLauncher: launch failed",
+];
+/** A Java, loader or library file that did not download whole: the launcher's repair rehashes and refetches it. */
+const FILE_MARKERS = [
+  "Unable to load jimage library", "does not match its checksum", "Invalid or corrupt jarfile",
+  "zip END header not found", "error in opening zip file", "Could not install ",
 ];
 const DRIVER_MARKERS = [
   "Pixel format not accelerated", "GLFW error 65542", "WGL: The driver does not appear to support OpenGL", "Couldn't set pixel format",
@@ -306,6 +314,7 @@ export function analyze(log, report) {
     if (line.includes("java.lang.OutOfMemoryError")) push(findings, { kind: "outOfMemory" });
     if (line.includes("Could not reserve enough space")) push(findings, { kind: "heapReserve" });
     if (DRIVER_MARKERS.some((m) => line.includes(m))) push(findings, { kind: "driver" });
+    if (FILE_MARKERS.some((m) => line.includes(m))) push(findings, { kind: "files" });
   }
   reportCulprits(report, findings);
   return { crashed, cause: cause(lines, report), findings };
@@ -546,6 +555,13 @@ export function diagnose({ instance: inst, mods, missing, log, reports, launch }
           });
           break;
         }
+        case "files":
+          add(issues, {
+            key: "files", kind: "files", severity: "error", title: "Game files are damaged",
+            detail: "Java, the loader or a library did not download whole. Repair downloads the broken ones again.",
+            fixes: [fix("Repair files", { kind: "repairFiles" })], crash: true,
+          });
+          break;
         case "driver":
           add(issues, {
             key: "driver", kind: "driver", severity: "error", title: "The graphics driver crashed",
@@ -640,5 +656,9 @@ export async function apply(tn, inst, source, a) {
       return tn.instances.change(id, { kind: "setRam", mb: a.mb });
     case "autoJava":
       return tn.instances.change(id, { kind: "autoJava" });
+    case "repairFiles": {
+      const r = await tn.instances.repair(id);
+      return r.gameFiles === 1 ? "Downloaded 1 game file again" : r.gameFiles ? `Downloaded ${r.gameFiles} game files again` : "Game files are intact";
+    }
   }
 }
