@@ -44,6 +44,11 @@ export interface Manifest {
       /** Offered next to the error when the game crashes or fails to start. */
       crash?: boolean;
     })[];
+    /** Widgets the user can put on Home; `tn.context.instance` is the selected instance (null when there is none). */
+    widgets?: (View & {
+      /** Default width in Home's 12-column grid; default 4. */
+      span?: 3 | 4 | 6 | 8 | 12;
+    })[];
     /** Makes the plugin an account provider: these fields make up its sign-in form. `activate` must call `tn.accounts.register`. */
     account?: { fields: { key: string; label: string; hint?: string; type: "text" | "secret" }[] };
     /** Reads modpack archives of some format, which the user imports from a file. `activate` must call `tn.importers.register`. */
@@ -458,7 +463,7 @@ export interface FetchResponse {
 export interface TN {
   apiVersion: 1;
   /** Where this frame is shown. */
-  context: { /** Set in instance tabs. */ instance: string | null };
+  context: { /** Set in instance tabs and Home widgets. */ instance: string | null };
   /** The plugin's own JSON store (1 MiB). */
   storage: {
     get<T = unknown>(key: string): Promise<T | null>;

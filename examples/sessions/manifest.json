@@ -3,10 +3,11 @@
   "name": "Play sessions",
   "version": "1.0.0",
   "api": 1,
-  "description": "Example plugin: logs each game session and shows them on a page and an instance tab.",
+  "description": "Example plugin: logs each game session and shows them on a page, an instance tab and a Home widget.",
   "contributes": {
     "pages": [{ "id": "journal", "title": "Sessions", "icon": "history", "entry": "page.html" }],
     "instanceTabs": [{ "id": "sessions", "title": "Sessions", "icon": "history", "entry": "page.html" }],
+    "widgets": [{ "id": "recent", "title": "Sessions", "icon": "history", "entry": "page.html", "span": 6 }],
     "settings": [{ "key": "keep", "label": "Sessions to keep", "hint": "Older ones are dropped.", "type": "text", "default": "100" }]
   },
   "permissions": { "instances": true }
