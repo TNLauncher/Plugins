@@ -87,3 +87,47 @@ test("skin upload and reset require the saved launcher session", async () => {
     assert.equal(call.headers.Authorization, "Bearer " + sessionToken);
   }
 });
+
+test("wardrobe uses the launcher session and rejects invalid slots and foreign textures", async () => {
+  const outfit = { name: "Flight", skin: null, slim: false, elytra: skin.url, cape: null };
+  const saved = { slot: 10, ...outfit };
+  const { provider, calls } = setup([200, { outfits: [saved] }], [204], [204], [200, { outfits: [{ ...saved, cape: "https://example.org" }] }]);
+  assert.deepEqual(await provider.wardrobe(account), [saved]);
+  await provider.setOutfit(account, 0, outfit);
+  await provider.setOutfit(account, 10, null);
+  await assert.rejects(provider.setOutfit(account, 0, null), /slot/);
+  await assert.rejects(provider.setOutfit(account, 11, outfit), /slot/);
+  await assert.rejects(provider.wardrobe(account), /Invalid response/);
+  assert.deepEqual(calls.map(c => c.method), ["GET", "PUT", "DELETE", "GET"]);
+  assert.equal(calls[1].url, base + "/v1/wardrobe/0");
+  assert.deepEqual(calls[1].body, outfit);
+  for (const call of calls) assert.equal(call.headers.Authorization, "Bearer " + sessionToken);
+});
+
+test("accessories round trip in one outfit, including explicit removal and retired IDs", async () => {
+  const outfit = { name: "Shoes", skin: null, slim: false, elytra: null, cape: null };
+  const accessories = { head: { id: "retired" }, feet: { id: "sneakers", color: "#3688Ff" } };
+  const row = { slot: 0, ...outfit, accessories };
+  const { provider, calls } = setup([200, { outfits: [] }], [204], [200, { outfits: [row] }], [204], [204], [409]);
+  assert.equal(manifest.contributes.account.accessories, true);
+  assert.deepEqual(await provider.wardrobe(account), []);
+  await provider.setOutfit(account, 0, { ...outfit, accessories });
+  assert.deepEqual(await provider.wardrobe(account), [row]);
+  await provider.setOutfit(account, 10, { ...outfit, accessories: {} });
+  await provider.setOutfit(account, 10, outfit);
+  assert.deepEqual(calls.map(c => c.body), [undefined, { ...outfit, accessories }, undefined, { ...outfit, accessories: {} }, outfit]);
+  await assert.rejects(provider.setOutfit(account, 0, { ...outfit, accessories }), /Outfit changed/);
+  assert.ok(calls.every(c => c.headers.Authorization === "Bearer " + sessionToken));
+});
+
+test("rejects malformed accessories in either direction", async () => {
+  for (const accessories of [null, [], { ear: { id: "hat" } }, { back: { id: "bag" }, wings: { id: "pair" } },
+    ...[null, {}, { id: "../x" }, { id: "x".repeat(65) }, { id: "hat", color: null }, { id: "hat", color: "#000" },
+      { id: "hat", url: "https://example.org" }].map(head => ({ head }))]) {
+    const outfit = { name: "Hat", skin: null, slim: false, elytra: null, cape: null, accessories };
+    const { provider, calls } = setup([200, { outfits: [{ slot: 1, ...outfit }] }]);
+    await assert.rejects(provider.setOutfit(account, 1, outfit), /Invalid response/);
+    await assert.rejects(provider.wardrobe(account), /Invalid response/);
+    assert.deepEqual(calls.map(c => c.method), ["GET"]);
+  }
+});

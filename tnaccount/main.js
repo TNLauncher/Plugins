@@ -9,6 +9,7 @@ const AGENT = {
   options: API + "/yggdrasil/",
 };
 const NAME = /^[A-Za-z0-9_]{3,16}$/;
+const TEXTURE = /^https:\/\/api\.tnlauncher\.fun\/textures\/[a-f0-9]{64}$/;
 const INVALID = "Invalid response from TNLauncher";
 const EXPIRED = "TNLauncher session expired. Sign in again.";
 
@@ -23,6 +24,19 @@ function sessionToken(data) {
   return token(/** @type {{sessionToken?: string} | null} */ (data)?.sessionToken, EXPIRED);
 }
 
+const SLOTS = new Set(["head", "face", "neck", "chest", "back", "wings", "hands", "waist", "legs", "feet", "tail", "shoulders"]);
+
+/** @param {unknown} items */
+function checkAccessories(items) {
+  if (items === undefined) return;
+  if (!items || typeof items !== "object" || Array.isArray(items) || ("back" in items && "wings" in items)) throw new Error(INVALID);
+  for (const [slot, item] of Object.entries(items)) {
+    if (!SLOTS.has(slot) || !item || typeof item.id !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(item.id) ||
+        Object.keys(item).some(k => k !== "id" && k !== "color") ||
+        (item.color !== undefined && (typeof item.color !== "string" || !/^#[0-9a-f]{6}$/i.test(item.color)))) throw new Error(INVALID);
+  }
+}
+
 /** @param {TN} tn */
 export function activate(tn) {
   /** @param {string} method @param {string} path @param {object} [body] @param {string} [bearer] */
@@ -33,7 +47,7 @@ export function activate(tn) {
     if (body) headers["Content-Type"] = "application/json";
     const res = await tn.net.fetch(API + "/v1/" + path, { method, headers, body: JSON.stringify(body) });
     if (res.status === 401 || res.status === 403) throw new Error(bearer ? EXPIRED : "Check your player name and password");
-    if (res.status === 409) throw new Error("That player name is taken");
+    if (res.status === 409) throw new Error(path.startsWith("wardrobe/") ? "Outfit changed. Reload the wardrobe and try again." : "That player name is taken");
     if (res.status === 429) throw new Error("Too many requests. Try again later.");
     if (!res.ok) throw new Error("TNLauncher returned HTTP " + res.status);
     if (res.status === 204) return null;
@@ -70,9 +84,30 @@ export function activate(tn) {
     async skin({ uuid }) {
       const r = await request("GET", "players/" + encodeURIComponent(uuid) + "/skin");
       if (!r) return null;
-      if (typeof r.url !== "string" || !/^https:\/\/api\.tnlauncher\.fun\/textures\/[a-f0-9]{64}$/.test(r.url) ||
+      if (typeof r.url !== "string" || !TEXTURE.test(r.url) ||
           typeof r.slim !== "boolean") throw new Error(INVALID);
       return { url: r.url, slim: r.slim };
+    },
+
+    async wardrobe({ data }) {
+      const r = await request("GET", "wardrobe", undefined, sessionToken(data));
+      if (!Array.isArray(r?.outfits) || r.outfits.length > 11) throw new Error(INVALID);
+      const slots = new Set();
+      for (const o of r.outfits) {
+        if (!o || !Number.isInteger(o.slot) || o.slot < 0 || o.slot > 10 || slots.has(o.slot) ||
+            typeof o.name !== "string" || o.name.length > 32 || typeof o.slim !== "boolean" ||
+            ![o.skin, o.cape, o.elytra].every(t => t === null || (typeof t === "string" && TEXTURE.test(t)))) throw new Error(INVALID);
+        checkAccessories(o.accessories);
+        slots.add(o.slot);
+      }
+      return r.outfits;
+    },
+
+    async setOutfit({ data }, slot, outfit) {
+      if (!Number.isInteger(slot) || slot < (outfit ? 0 : 1) || slot > 10) throw new Error("Invalid wardrobe slot");
+      checkAccessories(outfit?.accessories);
+      const result = await request(outfit ? "PUT" : "DELETE", "wardrobe/" + slot, outfit ?? undefined, sessionToken(data));
+      if (result !== null) throw new Error(INVALID);
     },
 
     async setSkin({ data }, skin) {
