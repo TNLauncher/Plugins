@@ -6,12 +6,12 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.ProfileLookupCallback;
 import com.mojang.authlib.SignatureState;
 import java.time.Duration;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.Services;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.PlayerSkin;
@@ -21,24 +21,28 @@ public final class TNSkins {
         CacheBuilder.newBuilder().maximumSize(512).expireAfterWrite(Duration.ofMinutes(2)).build();
 
     public static Supplier<PlayerSkin> lookup(Minecraft client, GameProfile player, Supplier<PlayerSkin> original) {
+        if (!eligible(player)) return original;
         var user = client.getUser();
         boolean self = player.name().equalsIgnoreCase(user.getName());
-        if (!eligible(player, self)) return original;
 
         var services = client.services();
         var skins = client.getSkinManager();
         var id = self ? user.getProfileId() : null;
-        var profile = PROFILES.asMap().computeIfAbsent(player.name(), name ->
+        var profile = PROFILES.asMap().computeIfAbsent(player.name().toLowerCase(Locale.ROOT), name ->
             CompletableFuture.supplyAsync(() -> resolve(services, name, id), Util.nonCriticalIoPool()));
         var skin = profile.thenComposeAsync(result -> result.map(skins::get)
-            .orElseGet(() -> CompletableFuture.completedFuture(Optional.empty())), client)
-            .exceptionally(error -> Optional.empty());
-        return () -> skin.getNow(Optional.empty()).filter(PlayerSkin::secure).orElseGet(original);
+            .orElseGet(() -> CompletableFuture.completedFuture(Optional.empty())), client);
+        return preferSigned(skin, original);
     }
 
-    static boolean eligible(GameProfile player, boolean self) {
-        return player.name().matches("[A-Za-z0-9_]{3,16}") &&
-            (self || player.id().equals(UUIDUtil.createOfflinePlayerUUID(player.name())));
+    static Supplier<PlayerSkin> preferSigned(CompletableFuture<Optional<PlayerSkin>> skin, Supplier<PlayerSkin> original) {
+        var ready = skin.thenApply(result -> result.filter(PlayerSkin::secure)).exceptionally(error -> Optional.empty());
+        return () -> ready.getNow(Optional.empty()).orElseGet(original);
+    }
+
+    static boolean eligible(GameProfile player) {
+        // Server UUIDs can be arbitrary. A name match is only used for rendering.
+        return player.name().matches("[A-Za-z0-9_]{3,16}");
     }
 
     static Optional<GameProfile> resolve(Services services, String name, UUID localId) {

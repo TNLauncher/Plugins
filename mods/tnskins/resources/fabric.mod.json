@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "tnskins",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "TNLauncher Skins",
-  "description": "Load signed TNLauncher skins for offline multiplayer profiles.",
+  "description": "Load signed TNLauncher skins by player name in multiplayer.",
   "environment": "client",
   "mixins": ["tnskins.mixins.json"],
   "depends": {

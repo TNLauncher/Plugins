@@ -1,10 +1,10 @@
 # TNLauncher Skins for Fabric 26.4
 
-Install one copy of `tnskins-1.0.0+26.4.jar` in the instance's `mods` directory and restart Minecraft. Use Fabric Loader 0.20.1 or later, Java 25 and the TNLauncher account plugin with authlib-injector. Each viewer needs the mod. No server installation is required.
+Install one copy of `tnskins-1.1.0+26.4.jar` in the instance's `mods` directory and restart Minecraft. Use Fabric Loader 0.20.1 or later, Java 25 and the TNLauncher account plugin with authlib-injector. Each viewer needs the mod. No server installation is required.
 
-The client uses its own account UUID for the local skin. For other players with standard offline UUIDs, it looks up the displayed name through the active profile provider. The provider receives those names. Only signed skins from `https://api.tnlauncher.fun/textures/` are displayed. Minecraft keeps its original skin while loading or on failure. Lookups are cached for two minutes. Rejoin to refresh.
+The client uses its own account UUID for the local skin. For other players it sends the game profile name to the active profile provider, regardless of the UUID assigned by the server. Matching is case-insensitive. Only signed skins from `https://api.tnlauncher.fun/textures/` are displayed. A signed TNLauncher skin takes priority over the server skin. Minecraft keeps the server skin while loading, when there is no match or when verification fails. Lookups are cached for two minutes. Rejoin to refresh.
 
-This changes appearance only. An offline name does not prove account ownership. Servers that assign arbitrary UUIDs to other players keep control of those skins.
+This changes appearance only. Players sharing a name can display the same skin even when they have different UUIDs. A matching skin does not prove account ownership.
 
 ## Build and check
 
