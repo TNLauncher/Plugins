@@ -1,0 +1,11 @@
+[package]
+name = "horizon-stage"
+version = "0.1.1"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Stages Horizon's source with native mods (mixin bundles and [api] trait mods) and compiles it, for TNLauncher's horizon plugin."
+
+[dependencies]
+toml = "0.9"
+semver = "1"

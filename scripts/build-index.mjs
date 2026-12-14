@@ -23,7 +23,7 @@ for (const dir of readdirSync(root, { withFileTypes: true })) {
   if (plugins.some((p) => p.manifest.id === manifest.id)) throw new Error(`${dir.name}: duplicate id ${manifest.id}`);
   if (!/^[A-Za-z0-9.+-]+$/.test(manifest.version ?? "")) throw new Error(`${dir.name}: bad version ${manifest.version}`);
   const file = `${manifest.id}-${manifest.version}.zip`;
-  execFileSync("zip", ["-qrX", join(dist, file), ".", "-x", "*.test.js", "-x", ".*"], { cwd: folder });
+  execFileSync("zip", ["-qrX", join(dist, file), ".", "-x", "*.test.js", "-x", ".*", "-x", "*/target/*"], { cwd: folder });
   const bytes = readFileSync(join(dist, file));
   plugins.push({ manifest, url: base + file, sha256: createHash("sha256").update(bytes).digest("hex"), size: bytes.length });
 }
