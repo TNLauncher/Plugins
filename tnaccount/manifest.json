@@ -1,0 +1,22 @@
+{
+  "id": "tnaccount",
+  "name": "TNLauncher",
+  "version": "1.0.0",
+  "api": 1,
+  "description": "Sign in or create an account to share skins with other TNLauncher players.",
+  "contributes": {
+    "account": {
+      "registration": true,
+      "skinUpload": true,
+      "fields": [
+        { "key": "username", "label": "Player name", "hint": "3–16 letters, numbers or underscores.", "type": "text" },
+        { "key": "password", "label": "Password", "hint": "Use a separate password with at least 12 characters.", "type": "secret" }
+      ]
+    }
+  },
+  "permissions": {
+    "hosts": ["api.tnlauncher.fun"],
+    "downloads": ["https://authlib-injector.yushi.moe/artifact/56/authlib-injector-1.2.8.jar"],
+    "jvm": true
+  }
+}

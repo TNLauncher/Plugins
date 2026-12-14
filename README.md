@@ -10,6 +10,7 @@ Official and example plugins for [TNLauncher](https://github.com/TNLauncher/Laun
 | [`curseforge`](./curseforge) | Content source | Mods, resource packs, shaders and modpacks from CurseForge |
 | [`discord`](./discord) | Presence | Shows the running Minecraft version, loader and mod count in Discord Rich Presence |
 | [`elyby`](./elyby) | Account provider | Ely.by accounts and skins through `authlib-injector` |
+| [`tnaccount`](./tnaccount) | Account provider | TNLauncher registration, sign-in and skin uploads on an updated launcher. Requires the [TNLauncher API](./tnaccount/API.md) |
 | [`offline`](./offline) | Account provider | Local profiles for singleplayer and offline-mode servers |
 | [`mclogs`](./mclogs) | Instance tab | Uploads the game log or crash report to mclo.gs for a shareable link |
 | [`export`](./export) | Instance tab | Exports an instance as a Modrinth `.mrpack` or a Prism/MultiMC zip |
