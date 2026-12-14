@@ -20,7 +20,7 @@ const ORDER = STEPS.map(([s]) => s);
 const STAGE = { resolving: "Resolving version", java: "Downloading Java", loader: "Installing mod loader", libraries: "Libraries", assets: "Assets", starting: "Starting" };
 const KIND_ICON = {
   missing: "extension_off", version: "swap_vert", game: "history", loader: "upgrade", conflict: "join_inner", duplicate: "content_copy",
-  foreign: "block", broken: "broken_image", packFiles: "inventory_2", culprit: "bug_report", java: "coffee", memory: "memory", driver: "developer_board", crash: "error",
+  foreign: "block", broken: "broken_image", files: "build", packFiles: "inventory_2", culprit: "bug_report", java: "coffee", memory: "memory", driver: "developer_board", crash: "error",
 };
 
 const state = {
