@@ -50,7 +50,13 @@ export interface Manifest {
       span?: 3 | 4 | 6 | 8 | 12;
     })[];
     /** Makes the plugin an account provider: these fields make up its sign-in form. `activate` must call `tn.accounts.register`. */
-    account?: { fields: { key: string; label: string; hint?: string; type: "text" | "secret" }[] };
+    account?: {
+      fields: { key: string; label: string; hint?: string; type: "text" | "secret" }[];
+      /** Show Create account with the same fields as sign-in. */
+      registration?: boolean;
+      /** Show the PNG editor and reset action in Profiles. Requires setSkin. */
+      skinUpload?: boolean;
+    };
     /** Reads modpack archives of some format, which the user imports from a file. `activate` must call `tn.importers.register`. */
     importer?: boolean;
     /** Makes the plugin a game runtime: a game that runs instead of Java Minecraft. Needs `permissions.programs`; `activate` must call `tn.runtimes.register`. */
@@ -89,6 +95,8 @@ export interface Manifest {
     jvm?: boolean;
     /** Run programs the plugin downloads (game runtimes); they run code on the computer. */
     programs?: boolean;
+    /** Compile and run code with the user's Rust toolchain (runtime steps with `tool: "cargo"`). Needs `programs`. */
+    rust?: boolean;
   };
 }
 
@@ -373,17 +381,19 @@ export interface AccountSession {
   /** Replaces the stored data, e.g. after a refresh. */
   data?: unknown;
   /** A jar from `permissions.downloads`, loaded as `-javaagent:<jar>=<options>`; needs `permissions.jvm`. */
-  javaAgent?: { url: string; filename: string; options?: string };
+  javaAgent?: { url: string; filename: string; options?: string; sha256?: string };
 }
 
 /** What `tn.accounts.register` takes. Throw to report an error (shown at sign-in or launch). */
 export interface AccountProvider {
-  /** `fields`: the sign-in form's values by key. */
-  login(fields: Record<string, string>): Promise<{ name: string; uuid: string; data?: unknown }>;
+  /** Sign-in form values. Only explicit registration sends create = true. */
+  login(fields: Record<string, string>, create?: boolean): Promise<{ name: string; uuid: string; data?: unknown }>;
   /** Before each launch: validate or refresh, then say how to start the game. */
   session(account: StoredAccount): Promise<AccountSession>;
   /** Optional: the skin shown in Profiles; `slim` = Alex model. The launcher fetches `url` itself, so its host must be in `permissions.hosts`. */
   skin?(account: StoredAccount): Promise<{ url: string; slim?: boolean } | null>;
+  /** A 64×64 PNG encoded as base64 without a data URL prefix, or null to reset. */
+  setSkin?(account: StoredAccount, skin: { png: string; slim: boolean } | null): Promise<void>;
 }
 
 /** A build a game runtime offers. */
@@ -405,7 +415,7 @@ export interface RuntimeContext {
 }
 
 /**
- * Arguments of steps and the game may hold placeholders the launcher fills in: `${runtime}` (the build's folder),
+ * Arguments of steps and the game may hold placeholders the launcher fills in: `${runtime}` (the build's folder), `${plugin}` (the plugin's folder),
  * `${instance}` (the game folder), `${java}`, `${javaHome}`, `${mc.versionJson}`, `${mc.clientJar}`, `${mc.libraries}`
  * (Maven layout), `${mc.assets}` (`indexes/`, `objects/`) and, with `serverJar`, `${mc.serverJar}`. Programs are paths
  * inside the build's folder.
@@ -417,7 +427,17 @@ export interface RuntimeLaunch {
   steps?: {
     /** Shown in errors. */
     title: string;
+    /** Inside the build's folder; `""` with `tool` or `unpack`. */
     program: string;
+    /** Run the user's `cargo` instead of `program`; needs `permissions.rust`. Its folder leads every step's `PATH`. */
+    tool?: "cargo";
+    /** Relative to the build's folder: skip the step when it exists. */
+    creates?: string;
+    /**
+     * Instead of running a program: empty `into` (relative to the build's folder) and unpack the zips `files` (relative
+     * to the instance) there; then `dropLines` removes the lines starting with `prefix` from unpacked files named `file`.
+     */
+    unpack?: { files: string[]; into: string; dropLines?: { file: string; prefix: string } };
     args?: string[];
     /** Arguments of a quick run of `program`: exit code 0 skips the step. */
     check?: string[];
@@ -439,7 +459,7 @@ export interface Runtime {
   /** Once per build: files from `permissions.downloads`, checked against `sha256`; `extract` unpacks a `.zip` or `.tar.gz` into the build's folder. */
   install(ctx: RuntimeContext): Promise<{ files: { url: string; filename: string; sha256: string; extract?: boolean }[] }>;
   /** Before each start, after the build and Minecraft's files are on disk. Should work offline. */
-  launch(ctx: RuntimeContext & { width: number; height: number; fullscreen: boolean; /** A `saves/` folder to open, or null. */ world: string | null }): Promise<RuntimeLaunch>;
+  launch(ctx: RuntimeContext & { /** The instance's id, for `tn.instances.files`. */ instance: string; width: number; height: number; fullscreen: boolean; /** A `saves/` folder to open, or null. */ world: string | null }): Promise<RuntimeLaunch>;
 }
 
 export interface FetchInit {
@@ -480,6 +500,8 @@ export interface TN {
     readLog(id: string): Promise<string>;
     /** Every jar in `mods/`, on and off, read the way the instance's loader reads it. */
     mods(id: string): Promise<ModEntry[]>;
+    /** Names of the files in a folder of the instance (`dir` relative to it), sorted; `[]` when it doesn't exist. Needs `instances`. */
+    files(id: string, dir: string): Promise<string[]>;
     /** Crash report and JVM error file the last session wrote, joined; "" when none. */
     crashReports(id: string): Promise<string>;
     /** Files of the instance's modpack gone from disk; [] when it is not from a pack. */
