@@ -24,7 +24,7 @@ function sessionToken(data) {
   return token(/** @type {{sessionToken?: string} | null} */ (data)?.sessionToken, EXPIRED);
 }
 
-const SLOTS = new Set(["head", "face", "neck", "chest", "back", "wings", "hands", "waist", "legs", "feet", "tail", "shoulders"]);
+const SLOTS = new Set(["head", "face", "neck", "chest", "back", "wings", "hands", "waist", "legs", "feet", "tail", "shoulders", "pets"]);
 
 /** @param {unknown} items */
 function checkAccessories(items) {

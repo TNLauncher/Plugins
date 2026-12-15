@@ -106,7 +106,7 @@ test("wardrobe uses the launcher session and rejects invalid slots and foreign t
 
 test("accessories round trip in one outfit, including explicit removal and retired IDs", async () => {
   const outfit = { name: "Shoes", skin: null, slim: false, elytra: null, cape: null };
-  const accessories = { head: { id: "retired" }, feet: { id: "sneakers", color: "#3688Ff" } };
+  const accessories = { head: { id: "retired" }, pets: { id: "rune-water" }, feet: { id: "sneakers", color: "#3688Ff" } };
   const row = { slot: 0, ...outfit, accessories };
   const { provider, calls } = setup([200, { outfits: [] }], [204], [200, { outfits: [row] }], [204], [204], [409]);
   assert.equal(manifest.contributes.account.accessories, true);
