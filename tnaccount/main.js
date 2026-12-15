@@ -89,8 +89,8 @@ export function activate(tn) {
       return { url: r.url, slim: r.slim };
     },
 
-    async wardrobe({ data }) {
-      const r = await request("GET", "wardrobe", undefined, sessionToken(data));
+    async wardrobe({ data, pets }) {
+      const r = await request("GET", pets ? "wardrobe?pets=1" : "wardrobe", undefined, sessionToken(data));
       if (!Array.isArray(r?.outfits) || r.outfits.length > 11) throw new Error(INVALID);
       const slots = new Set();
       for (const o of r.outfits) {
@@ -103,10 +103,10 @@ export function activate(tn) {
       return r.outfits;
     },
 
-    async setOutfit({ data }, slot, outfit) {
+    async setOutfit({ data, pets }, slot, outfit) {
       if (!Number.isInteger(slot) || slot < (outfit ? 0 : 1) || slot > 10) throw new Error("Invalid wardrobe slot");
       checkAccessories(outfit?.accessories);
-      const result = await request(outfit ? "PUT" : "DELETE", "wardrobe/" + slot, outfit ?? undefined, sessionToken(data));
+      const result = await request(outfit ? "PUT" : "DELETE", "wardrobe/" + slot + (pets ? "?pets=1" : ""), outfit ?? undefined, sessionToken(data));
       if (result !== null) throw new Error(INVALID);
     },
 

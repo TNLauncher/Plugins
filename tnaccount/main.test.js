@@ -110,13 +110,14 @@ test("accessories round trip in one outfit, including explicit removal and retir
   const row = { slot: 0, ...outfit, accessories };
   const { provider, calls } = setup([200, { outfits: [] }], [204], [200, { outfits: [row] }], [204], [204], [409]);
   assert.equal(manifest.contributes.account.accessories, true);
-  assert.deepEqual(await provider.wardrobe(account), []);
-  await provider.setOutfit(account, 0, { ...outfit, accessories });
-  assert.deepEqual(await provider.wardrobe(account), [row]);
-  await provider.setOutfit(account, 10, { ...outfit, accessories: {} });
-  await provider.setOutfit(account, 10, outfit);
+  assert.deepEqual(await provider.wardrobe({ ...account, pets: true }), []);
+  await provider.setOutfit({ ...account, pets: true }, 0, { ...outfit, accessories });
+  assert.deepEqual(await provider.wardrobe({ ...account, pets: true }), [row]);
+  await provider.setOutfit({ ...account, pets: true }, 10, { ...outfit, accessories: {} });
+  await provider.setOutfit({ ...account, pets: true }, 10, outfit);
   assert.deepEqual(calls.map(c => c.body), [undefined, { ...outfit, accessories }, undefined, { ...outfit, accessories: {} }, outfit]);
-  await assert.rejects(provider.setOutfit(account, 0, { ...outfit, accessories }), /Outfit changed/);
+  await assert.rejects(provider.setOutfit({ ...account, pets: true }, 0, { ...outfit, accessories }), /Outfit changed/);
+  assert.ok(calls.every(c => c.url.endsWith("?pets=1")));
   assert.ok(calls.every(c => c.headers.Authorization === "Bearer " + sessionToken));
 });
 

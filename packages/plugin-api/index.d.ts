@@ -60,6 +60,7 @@ export interface Manifest {
       wardrobe?: boolean;
       /** Supports 3D items in wardrobe outfits. */
       accessories?: boolean;
+      pets?: boolean;
     };
     /** Reads modpack archives of some format, which the user imports from a file. `activate` must call `tn.importers.register`. */
     importer?: boolean;
@@ -367,6 +368,8 @@ export interface ExportSpec {
 
 /** A stored account as `session` receives it. */
 export interface StoredAccount {
+  /** Sent by pet-aware launchers on wardrobe calls. */
+  pets?: boolean;
   name: string;
   /** 32 hex digits. */
   uuid: string;
